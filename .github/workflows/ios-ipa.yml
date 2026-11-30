@@ -1,0 +1,26 @@
+name: ios-ipa
+on: workflow_dispatch
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Configure
+        run: cmake -S . -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0
+      - name: Build app (unsigned)
+        run: cmake --build build-ios --config Release --target gt4r -- -quiet
+      - name: Make IPA
+        run: |
+          app=$(find build-ios -type d -name gt4r.app -path '*iphoneos*' | head -n 1)
+          echo "app: $app"
+          mkdir Payload
+          cp -R "$app" Payload/
+          zip -r -y gt4r-ios.ipa Payload
+          ls -l gt4r-ios.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gt4r-ios-ipa
+          path: gt4r-ios.ipa
+          if-no-files-found: error
